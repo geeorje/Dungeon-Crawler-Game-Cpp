@@ -1,6 +1,7 @@
 #include "Player.h"
 #include <iostream>
 #include <algorithm>
+#include <cctype>
 
 // TODO: Implement Player constructor
 // HINTS:
@@ -21,7 +22,12 @@ Player::Player(const std::string& name)
 //
 Player::~Player() {
     // TODO: Delete all inventory items
+    for(size_t i = 0; i < inventory.size(); i++){
+        delete inventory[i];
+    }
+    inventory.clear();
 }
+
 
 
 // TODO: Override displayStats
@@ -34,6 +40,23 @@ Player::~Player() {
 //
 void Player::displayStats() const {
     // TODO: Display comprehensive player stats
+    
+    int attackBonus = 0;
+    int defenseBonus = 0;
+    if(equipped_weapon && equipped_weapon->getType() == "Weapon"){
+        attackBonus = equipped_weapon->getValue();
+    }
+    if(equipped_armor && equipped_armor->getType() == "Armor"){
+        defenseBonus = equipped_armor->getValue();
+    }
+
+    std::cout << "----- " << getName() << "'s STATS -----" << std::endl;
+    std::cout << "   Level: " << level << std::endl;
+    std::cout << "   HP: " << getCurrentHP() << "/" << getMaxHP() << std::endl;
+    std::cout << "   Attack: " << getAttack() << " (+" << attackBonus << ")" << std::endl;
+    std::cout << "   Defense: " << getDefense() << " (+" << defenseBonus << ")" << std::endl;
+    std::cout << "   Gold: " << gold << std::endl;
+    std::cout << "   XP: " << experience << "/" << level*100 << std::endl; 
 }
 
 
@@ -44,7 +67,12 @@ void Player::displayStats() const {
 //
 int Player::calculateDamage() const {
     // TODO: Calculate damage with weapon bonus
-    return 0;  // REPLACE THIS
+   
+    int dmg = Character::calculateDamage();
+    if(equipped_weapon && equipped_weapon->getType() == "Weapon"){
+        dmg += equipped_weapon->getValue();
+    }
+    return dmg;
 }
 
 
@@ -55,7 +83,10 @@ int Player::calculateDamage() const {
 //
 void Player::addItem(Item* item) {
     // TODO: Add item to inventory
+    inventory.push_back(item);
+    std::cout << "Picked up: " << item->getName() << "!" << std::endl;
 }
+
 
 
 // TODO: Implement removeItem
@@ -67,8 +98,29 @@ void Player::addItem(Item* item) {
 //
 void Player::removeItem(const std::string& item_name) {
     // TODO: Find and remove item from inventory
-}
+    std::string lower = item_name;
+    std::transform(lower.begin(), lower.end(), lower.begin(), ::tolower);
 
+    for(std::vector<Item*>::iterator i = inventory.begin(); i != inventory.end(); i++){
+        Item* item = *i;
+        std::string cur = item->getName();
+        std::transform(cur.begin(), cur.end(), cur.begin(), ::tolower);
+
+        if(cur == lower){
+            if(item == equipped_weapon){
+                equipped_weapon = NULL;
+            }
+            if(item == equipped_armor){
+                equipped_armor = NULL;
+            }
+            delete item;
+            inventory.erase(i);
+            return;
+        }
+
+    }
+    std::cout << "Item not found: " << item_name << std::endl;
+}
 
 // TODO: Implement displayInventory
 // HINTS:
@@ -80,7 +132,19 @@ void Player::removeItem(const std::string& item_name) {
 //
 void Player::displayInventory() const {
     // TODO: Display all items in inventory
-}
+    std::cout << "----- Inventory -----" << std::endl;
+    if (inventory.empty()) {
+     std::cout << "Empty" << std::endl;
+    } else {
+        for (std::vector<Item*>::const_iterator i = inventory.begin(); i != inventory.end(); ++i) {
+            const Item* item = *i;
+            if (item) {
+                std::cout << "- " << item->getName() << " (" << item->getType() << ")" << std::endl;
+            }
+        }
+    }
+    std::cout << "---------------------" << std::endl;
+}   
 
 
 // TODO: Implement hasItem
@@ -91,7 +155,22 @@ void Player::displayInventory() const {
 //
 bool Player::hasItem(const std::string& item_name) const {
     // TODO: Check if item exists in inventory
-    return false;  // REPLACE THIS
+    std::string lower = item_name;
+    std::transform(lower.begin(), lower.end(), lower.begin(), ::tolower);
+
+    for (std::vector<Item*>::const_iterator i = inventory.begin(); i != inventory.end(); ++i) {
+        const Item* item = *i;
+        if (!item) {
+            continue;
+        }
+        std::string cur = item->getName();
+        std::transform(cur.begin(), cur.end(), cur.begin(), ::tolower);
+        if (cur == lower) {
+            return true;
+        }
+
+    }
+    return false;
 }
 
 
@@ -102,8 +181,22 @@ bool Player::hasItem(const std::string& item_name) const {
 // - Return NULL if not found
 //
 Item* Player::getItem(const std::string& item_name) {
-    // TODO: Find and return item pointer
-    return NULL;  // REPLACE THIS
+   
+    std::string lower = item_name;
+    std::transform(lower.begin(), lower.end(), lower.begin(), ::tolower);
+
+    for (std::vector<Item*>::iterator i = inventory.begin(); i != inventory.end(); ++i) {
+        Item* item = *i;
+        if(!item){
+            continue;
+        }
+        std::string cur = item->getName();
+        std::transform(cur.begin(), cur.end(), cur.begin(), ::tolower);
+        if(cur == lower){
+            return item;
+        }
+    }
+    return NULL;
 }
 
 
@@ -118,6 +211,21 @@ Item* Player::getItem(const std::string& item_name) {
 //
 void Player::equipWeapon(const std::string& weapon_name) {
     // TODO: Equip weapon from inventory
+    Item* item = getItem(weapon_name);
+    if(!item){
+        std::cout << "Unable to equip: " << weapon_name << std::endl;
+        return;
+    }
+    if (item->getType() != "Weapon"){
+        std::cout << "Item is not a weapon." << std::endl;
+        return;
+    }
+    if(equipped_weapon){
+        std::cout << "Unequipped: " << equipped_weapon->getName() << std::endl;
+    }
+    equipped_weapon = item;
+    std::cout << "Equipped weapon: " << item->getName() << std::endl;
+
 }
 
 
@@ -129,6 +237,20 @@ void Player::equipWeapon(const std::string& weapon_name) {
 //
 void Player::equipArmor(const std::string& armor_name) {
     // TODO: Equip armor from inventory
+    Item* armor = getItem(armor_name);
+    if(!armor){
+        std::cout << "Unable to equip: " << armor_name << std::endl;
+        return;
+    }
+    if(armor->getType() != "Armor"){
+        std::cout << "Item is not armor." << std::endl;
+        return;
+    }
+    if(equipped_armor){
+        std::cout << "Unequipped: " << equipped_armor->getName() << std::endl;
+    }
+    equipped_armor = armor;
+    std::cout << "Equipped armor: " << armor->getName() << std::endl;
 }
 
 
@@ -140,6 +262,13 @@ void Player::equipArmor(const std::string& armor_name) {
 //
 void Player::unequipWeapon() {
     // TODO: Unequip current weapon
+    if(equipped_weapon){
+        std::cout << "Unequipped: " << equipped_weapon->getName() << std::endl;
+        equipped_weapon = NULL;
+        return;
+    }
+    std::cout << "No weapon is currently equipped." << std::endl;
+    
 }
 
 
@@ -150,6 +279,13 @@ void Player::unequipWeapon() {
 //
 void Player::unequipArmor() {
     // TODO: Unequip current armor
+    if(equipped_armor){
+        std::cout << "Unequipped: " << equipped_armor->getName() << std::endl;
+        equipped_armor = NULL;
+        return;
+    }
+    std::cout << "No Armor is currently equipped." << std::endl;
+
 }
 
 
@@ -167,6 +303,24 @@ void Player::unequipArmor() {
 //
 void Player::useItem(const std::string& item_name) {
     // TODO: Use consumable item
+    Item* item = getItem(item_name);
+    if(!item){
+        std::cout << "Item does not exist." << std::endl;
+        return;
+    }
+    if(item->getType() != "Consumable"){
+        std::cout << "Cannot consume: " << item_name << "." << std::endl;
+        return;
+    }
+    Consumable* consumable = static_cast<Consumable*>(item);
+    if(consumable->isUsed()){
+        std::cout << item_name << " has already been used." << std::endl;
+        return;
+    }
+    int healingAmount = consumable->getHealingAmount();
+    consumable->use();
+    heal(healingAmount);
+    removeItem(item_name);
 }
 
 
@@ -179,6 +333,11 @@ void Player::useItem(const std::string& item_name) {
 //
 void Player::gainExperience(int exp) {
     // TODO: Add experience and check for level up
+    experience += exp;
+    std::cout << "Experience Gained: " << exp << std::endl;
+    if(experience >= level * 100) {
+        levelUp();
+    }
 }
 
 
@@ -196,4 +355,15 @@ void Player::gainExperience(int exp) {
 //
 void Player::levelUp() {
     // TODO: Level up the player
+    std::cout << "Congratulations! You leveled up!" << std::endl;
+    std::cout << level << " >>>>>>>> " << level+1 << "!" << std::endl;
+    level++;
+    experience = 0;
+    setMaxHP(10 + getMaxHP());
+    setCurrentHP(getMaxHP());
+    setAttack(2 + getAttack());
+    setDefense(1 + getDefense());
+    displayStats();
+
+
 }

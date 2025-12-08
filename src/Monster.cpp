@@ -25,6 +25,10 @@ Monster::Monster(const std::string& name, int hp, int attack, int defense,
 // - Clear the vector after deleting items
 //
 Monster::~Monster() {
+    for (std::vector<Item*>::iterator i = loot_table.begin(); i != loot_table.end(); i++){
+        delete *i;
+    }
+    loot_table.clear();
 }
 
 
@@ -36,6 +40,7 @@ Monster::~Monster() {
 //
 void Monster::displayStats() const {
     // TODO: Display monster stats
+    std::cout << getName() << " [HP: " << getCurrentHP() << "/" << getMaxHP() << "]" << std::endl;
 }
 
 
@@ -46,6 +51,11 @@ void Monster::displayStats() const {
 //
 void Monster::addLoot(Item* item) {
     // TODO: Add item to loot table
+    if(!item){
+        return;
+    }
+    loot_table.push_back(item);
+
 }
 
 
@@ -58,8 +68,9 @@ void Monster::addLoot(Item* item) {
 //
 std::vector<Item*> Monster::dropLoot() {
     // TODO: Return loot and transfer ownership
-    std::vector<Item*> empty;
-    return empty;  // REPLACE THIS
+    std::vector<Item*> dropped = loot_table;
+    loot_table.clear();
+    return dropped;
 }
 
 
@@ -71,7 +82,8 @@ std::vector<Item*> Monster::dropLoot() {
 //
 std::string Monster::getAttackMessage() const {
     // TODO: Return attack message
-    return "";  // REPLACE THIS
+
+    return getName() +  " attacks!";  // REPLACE THIS
 }
 
 
@@ -92,8 +104,9 @@ std::string Monster::getAttackMessage() const {
 // - Example: addLoot(new Consumable("Small Potion", "Restores 10 HP", 10));
 //
 Goblin::Goblin() 
-    : Monster("Goblin", 30, 5, 2, 10, 5) {
-    // TODO: Add loot items
+    : Monster("Goblin", 30, 5, 2, 50, 5) {
+    // TODO: Add loot item
+    addLoot(new Consumable("Small Potion", "Restores 10 HP", 10));
 }
 
 
@@ -104,7 +117,7 @@ Goblin::Goblin()
 //
 std::string Goblin::getAttackMessage() const {
     // TODO: Return goblin attack message
-    return "";  // REPLACE THIS
+    return "The goblin slashes at you with its rusty, curved dagger!";
 }
 
 
@@ -124,8 +137,9 @@ std::string Goblin::getAttackMessage() const {
 // - Add an old sword to loot table
 //
 Skeleton::Skeleton()
-    : Monster("Skeleton", 40, 8, 4, 20, 10) {
+    : Monster("Skeleton", 40, 8, 4, 75, 10) {
     // TODO: Add loot items
+    addLoot(new Weapon("Old Sword", "A worn, damaged blade", 5));
 }
 
 
@@ -136,10 +150,9 @@ Skeleton::Skeleton()
 //
 std::string Skeleton::getAttackMessage() const {
     // TODO: Return skeleton attack message
-    return "";  // REPLACE THIS
+    return "The skeleton slashes with its worn blade!";  
+
 }
-
-
 // ============================================================================
 // Dragon - Boss enemy with special ability
 // ============================================================================
@@ -159,8 +172,12 @@ std::string Skeleton::getAttackMessage() const {
 //   * Greater Health Potion (heals 100 HP)
 //
 Dragon::Dragon()
-    : Monster("Dragon", 150, 20, 10, 100, 50) {
+    : Monster("Dragon", 150, 20, 10, 200, 50) {
     // TODO: Add legendary loot items
+    addLoot(new Weapon("Dragon Slayer Sword", "A Legendary Blade fit for Dragon Slayers", 10));
+    addLoot(new Armor("Dragon Scale Armor", "A Legendary set of armor made from the scales of a dragon", 8));
+    addLoot(new Consumable("Greater Health Potion", "A Large healing potion made from the blood of a dragon", 100));
+
 }
 
 
@@ -171,7 +188,7 @@ Dragon::Dragon()
 //
 std::string Dragon::getAttackMessage() const {
     // TODO: Return dragon attack message
-    return "";  // REPLACE THIS
+    return "The dragon flails its tail at you!";  // REPLACE THIS
 }
 
 
@@ -184,5 +201,5 @@ std::string Dragon::getAttackMessage() const {
 //
 int Dragon::calculateDamage() const {
     // TODO: Calculate damage with fire bonus
-    return 0;  // REPLACE THIS
+    return Monster::calculateDamage() + 5;  // REPLACE THIS
 }
